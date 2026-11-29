@@ -1,0 +1,57 @@
+The emulated board in this directory is built from these sources:
+
+  ct.cpp, ct_load.c, ct_video.c, ct_sound.cpp, ct_sets.c, ct.h,
+  ct_internal.h, ct_input.c, ct_input.h, ct_port.h
+      After MAME's src/mame/konami/contra.cpp (license BSD-3-Clause,
+      copyright-holders Carlos A. Lozano, Phil Stroffolino), k007121.cpp
+      (license BSD-3-Clause, copyright-holders Fabio Priuli, Acho A. Tang,
+      R. Belmont) and k007452.cpp (license BSD-3-Clause, copyright-holders
+      Sean Gonsalves): the memory maps, the interrupts, the video, the
+      multiplier and divider and the ROM sets. Written for this project,
+      from pico-ddragon's core; GNU General Public License v3.0 (see
+      ../LICENSE).
+
+  romload.c
+      The ROM set loader of pico-ddragon (from pico-salamander, pico-1943,
+      pico-galagino and pico-mooncresta); GNU General Public License v3.0.
+
+  cpu/m6809.h, cpu/m6809.cpp, cpu/m6809.lst, cpu/hd6309.lst,
+  cpu/base6x09.lst, cpu/m6809.hxx, cpu/hd6309.hxx
+      MAME's Motorola 6809 and Hitachi HD6309 cores (src/devices/cpu/m6809,
+      license BSD-3-Clause, copyright-holders Nathan Woods), outside MAME's
+      device framework, from pico-ddragon. The .lst files are MAME's, but
+      for one call added to base6x09.lst (see m6809.h); m6809.hxx and
+      hd6309.hxx are generated from them by MAME's m6809make.py
+      (../tools/m6809make.py, license BSD-3-Clause, copyright-holders
+      Olivier Galibert), unchanged.
+
+  ym2151.c, ym2151.h
+      MAME's src/devices/sound/ym2151.cpp as of MAME 0.229 (license
+      GPL-2.0-or-later, copyright-holders Jarek Burczynski, Ernesto Corvi) in
+      plain C, the samples made at the output rate; from pico-ddragon (from
+      pico-salamander), with the interrupt output and the status horizon
+      added.
+
+The BSD-3-Clause licence of the MAME sources:
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+  1. Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+  3. Neither the name of the copyright holder nor the names of its
+     contributors may be used to endorse or promote products derived from this
+     software without specific prior written permission.
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+  ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+  LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+  CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+  SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+  CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+  POSSIBILITY OF SUCH DAMAGE.

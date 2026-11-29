@@ -1,0 +1,282 @@
+# pico-contra
+
+**pico-contra** is an emulator of the arcade game **Contra** (Konami, 1987), known in Europe as **Gryzor**, for RP2350-based microcontroller boards with PSRAM, with video and audio over HDMI. It emulates the original board: the HD6309 main CPU with its banked program ROM, the two Konami 007121 video controllers with their tile layers and sprites, the 007452 multiplier and divider, and the sound board, a 6809 with a Yamaha YM2151 in stereo. The emulation is based on the contra driver of [MAME](https://www.mamedev.org/), MAME's 007121 and 007452 devices, MAME's 6809 and HD6309 CPU cores, and MAME's YM2151 emulation.
+
+It runs on the [Adafruit Fruit Jam](https://www.adafruit.com/product/6200), the [Pimoroni Pico Plus 2](https://shop.pimoroni.com/products/pimoroni-pico-plus-2?variant=42092668289107) with the Adafruit DVI breakout, the [Murmulator M2](https://murmulator.ru), the [Adafruit Feather RP2350 with HSTX Port](https://www.adafruit.com/product/6130) with PSRAM, the [Olimex RP2040-PICO-PC](https://www.olimex.com/Products/MicroPython/PICO/RP2040-PICO-PC/) with a Pimoroni Pico Plus 2, the [Pico Computer 3](https://github.com/UKTailwind/Pico-Computer-3), and the [PCB for the Waveshare RP2350-PiZero](https://github.com/PicoPlus-devel/pico-infonesPlus#pcb-with-waveshare-rp2350-pizero) with PSRAM; see [Supported hardware](#supported-hardware).
+
+It uses the same menu, display, audio and controller framework as this family of emulators:
+
+- NES: [pico-infonesPlus](https://github.com/PicoPlus-devel/pico-infonesPlus)
+- Super Nintendo: [pico-snesPlus](https://github.com/PicoPlus-devel/pico-snesPlus)
+- Sega Master System / Game Gear: [pico-smsplus](https://github.com/PicoPlus-devel/pico-smsplus)
+- Game Boy / Game Boy Color: [pico-peanutGB](https://github.com/PicoPlus-devel/pico-peanutGB)
+- Sega Mega Drive / Genesis: [pico-genesisPlus](https://github.com/PicoPlus-devel/pico-genesisPlus)
+- OutRun: [pico-outrun](https://github.com/PicoPlus-devel/pico-outrun)
+- 1943 and 1943 Kai: [pico-1943](https://github.com/PicoPlus-devel/pico-1943)
+- Salamander and Lifeforce: [pico-salamander](https://github.com/PicoPlus-devel/pico-salamander)
+- Double Dragon and Double Dragon II: [pico-ddragon](https://github.com/PicoPlus-devel/pico-ddragon)
+- Phoenix: [pico-phoenix](https://github.com/PicoPlus-devel/pico-phoenix)
+- Moon Cresta: [pico-mooncresta](https://github.com/PicoPlus-devel/pico-mooncresta)
+- Pac-Man, Galaga, 1942 and other games: [pico-galagino](https://github.com/PicoPlus-devel/pico-galagino)
+
+**The ROM set is not included and must be supplied by the user.** It is copyright Konami and is not distributed with this project.
+
+The emulator can also be started from [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader), where it appears in the Arcade category.
+
+***
+
+## Getting started
+
+1. **Flash the emulator.** Download the `.uf2` for your board from the [Releases](https://github.com/PicoPlus-devel/pico-contra/releases) page; the table under [Supported hardware](#supported-hardware) gives the file name for each board. Hold BOOTSEL, connect the board over USB, and copy the `.uf2` onto the `RP2350` drive that appears.
+2. **Prepare the SD card.** Format a microSD card as FAT32 (recommended) or exFAT. The board creates the folder `/roms/arcade/CONTRA` the first time it starts with the card inserted, and shows which files it is missing.
+3. **Copy the ROM set.** Copy MAME's `contra.zip` into `/roms/arcade/CONTRA`, with a card reader or through [USB drive mode](#usb-drive-mode) from the screen that reports the missing files. The ROM set is not part of this project, and holding the rights to it is the user's responsibility; [Game data](#game-data) describes which versions are accepted and how the files are recognised.
+4. **Play.** Insert the card and power on the board; the game starts. Press **SELECT** to insert a coin and **START** to play.
+
+***
+
+## Screenshots
+
+The game as the emulator draws it, with *Tate mode* off. For the two tate orientations, see [Display and tate mode](#display-and-tate-mode). The pictures were captured with the [host test harness](#host-test-harness), which runs the same emulation as the firmware. `tools/screenshots.sh` makes them again from your own ROM set.
+
+<table>
+  <tr>
+    <td><img width="224" alt="Title screen of Contra, with the logo and the two heroes, Bill and Lance" src="docs/screenshots/contra-title.png" /></td>
+    <td><img width="224" alt="The first stage: a bridge over the river blown up under the player" src="docs/screenshots/contra-bridge.png" /></td>
+  </tr>
+  <tr>
+    <td align="center">Title screen</td>
+    <td align="center">The first stage: the bridge</td>
+  </tr>
+  <tr>
+    <td><img width="224" alt="The first stage: soldiers and a gun emplacement in the jungle" src="docs/screenshots/contra-jungle.png" /></td>
+    <td><img width="224" alt="The end of the first stage: the wall of the enemy base" src="docs/screenshots/contra-base.png" /></td>
+  </tr>
+  <tr>
+    <td align="center">The jungle</td>
+    <td align="center">The enemy base</td>
+  </tr>
+</table>
+
+***
+
+## Status and limitations
+
+> [!NOTE]
+> This is work in progress. The game runs with sound at full speed on the Adafruit Fruit Jam; testing is under way.
+
+Worth knowing before you start:
+
+- **PSRAM is required.** The game's data (2.2 MB) is built in PSRAM each time the game starts. A board without PSRAM shows a screen that says so.
+- **The game runs at 60 Hz**, the refresh rate of the HDMI output, one frame of the arcade board per frame of the display. The arcade board runs at 59.2 Hz, so the game runs about 1.4% faster than in the arcade. The music keeps its pitch and tempo: the sound chip is rendered in real time.
+- **No save states, and high scores are not kept.** A high score survives until the board is reset or powered off.
+- **The DIP switches start at MAME's defaults.** They can be changed in the settings menu; see [DIP switches](#dip-switches). The flip screen, cabinet and control panel switches are not offered, because the flipped picture of a cocktail cabinet is not emulated.
+- Development and testing take place on the host test harness and on the Adafruit Fruit Jam. The other supported boards are built by the release workflow but need more testing.
+
+***
+
+## Game data
+
+One MAME set is supported:
+
+| Game | MAME set | SD card folder |
+| --- | --- | --- |
+| Contra / Gryzor | `contra`, or one of its clones `contra1`, `contrae`, `contraj`, `contraj1`, `gryzor`, `gryzor1` | `/roms/arcade/CONTRA` |
+
+The versions differ in the program ROMs of the main CPU; `contrae` also has its graphics on sixteen smaller ROMs and an earlier colour PROM. The first complete one is used, in the order of the table: the US / Asia versions before the Japanese ones, and those before Gryzor, the European version. The bootleg versions in MAME's set are not used. MAME's merged `contra.zip`, with all versions, takes 1.8 MB on the card.
+
+Copy the set to its folder in either form:
+
+- **The zip as it is**: `contra.zip`. Merged, split and non-merged sets all work. In MAME's merged zip the clones are in subfolders of the archive; they are found there.
+- **The files, unzipped.** Subfolders named after the set or its clones (`contra`, `contraj`, ...), which unzipping commonly produces, are searched as well.
+
+Files are recognised by their size and CRC32, so their names do not matter, and a corrupt or different file is never loaded. The board creates the folder on first start.
+
+When the set is not complete, the board shows a screen that names the missing files. **SELECT + START** opens the settings menu from that screen; its *USB drive mode* shows the SD card on a computer, so the ROM set can be copied to it without removing the card. After leaving the menu, the board restarts and looks for the set again.
+
+***
+
+## Display and tate mode
+
+Contra was made for a monitor mounted on its side: the original picture is 224 pixels wide and 280 pixels tall. The *Tate mode* setting chooses how it is shown, in the same way as in the other arcade games of this family:
+
+| Tate mode | Picture | For |
+| --- | --- | --- |
+| Off (default) | Turned upright and shown in the centre of the screen. All 280 lines are scaled to the height of the screen; a screen line that falls between two lines of the picture shows a mix of both. | A normal monitor or TV |
+| Bottom left | The picture turned so that it is upright on a monitor turned 90 degrees clockwise, pixel exact. | A monitor turned 90 degrees clockwise, so that its bottom edge is on the left |
+| Bottom right | The same picture, rotated by 180 degrees. | A monitor turned 90 degrees counter-clockwise, so that its bottom edge is on the right |
+
+The setting takes effect immediately and is saved with the other settings. The settings menu itself is not rotated.
+
+<table>
+  <tr>
+    <td><img width="320" alt="Tate mode Bottom left: the game turned on its side, the score along the left edge" src="docs/screenshots/contra-tate-bottom-left.png" /></td>
+    <td><img width="320" alt="Tate mode Bottom right: the same picture rotated by 180 degrees, the score along the right edge" src="docs/screenshots/contra-tate-bottom-right.png" /></td>
+  </tr>
+  <tr>
+    <td align="center">Bottom left</td>
+    <td align="center">Bottom right</td>
+  </tr>
+</table>
+
+***
+
+## Supported hardware
+
+An RP2350 board with PSRAM is required, and video must run over HSTX. Only the seven hardware configurations below are built; the build stops with an error for RP2040 boards and for the configurations that use the bit-banged PicoDVI driver.
+
+| HW_CONFIG | Hardware | Binary |
+| --- | --- | --- |
+| 2 | [Pimoroni Pico Plus 2](https://shop.pimoroni.com/products/pimoroni-pico-plus-2?variant=42092668289107) with the [Adafruit DVI Breakout](https://www.adafruit.com/product/4984) and a microSD breakout, on a breadboard or on the [PicoNES PCB](https://github.com/PicoPlus-devel/pico_shared/blob/main/PCB/README.md). A Raspberry Pi Pico 2 has no PSRAM and cannot run the game. | `picoContra_AdafruitDVISD_pico2_arm.uf2` |
+| 8 | [Adafruit Fruit Jam](https://www.adafruit.com/product/6200) | `picoContra_AdafruitFruitJam_arm_piousb.uf2` |
+| 13 | [Murmulator M2](https://murmulator.ru) | `picoContra_MurmulatorM2_arm.uf2` |
+| 14 | [Adafruit Feather RP2350 with HSTX Port](https://www.adafruit.com/product/6130) with 8 MB PSRAM, TLV320DAC3100 I2S DAC and microSD breakout | `picoContra_AdafruitFeatherRP2350_TLV320DAC3100_arm_piousb.uf2` |
+| 15 | [Olimex RP2040-PICO-PC](https://www.olimex.com/Products/MicroPython/PICO/RP2040-PICO-PC/) with a Pimoroni Pico Plus 2 | `picoContra_OlimexPicoPC_arm.uf2` |
+| 17 | [Pico Computer 3](https://github.com/UKTailwind/Pico-Computer-3) | `picoContra_PicoComputer3_arm.uf2` |
+| 18 | [PCB for the Waveshare RP2350-PiZero](https://github.com/PicoPlus-devel/pico-infonesPlus#pcb-with-waveshare-rp2350-pizero), with PSRAM fitted | `picoContra_WaveShareRP2350PiZeroLiuPCB_arm_piousb.uf2` |
+
+Notes per configuration:
+
+- **HW_CONFIG 8**: no additional hardware is required apart from one or two USB game controllers. Button 2 switches the NeoPixel VU meter on and off.
+- **HW_CONFIG 14**: the Feather RP2350 is sold [with 8 MB PSRAM onboard](https://www.adafruit.com/product/6130) and [without PSRAM](https://www.adafruit.com/product/6000); only the variant with PSRAM, or one with a PSRAM chip soldered on, runs the game.
+- **HW_CONFIG 15**: a board with 8 MB of PSRAM is required, with its chip select on GPIO 8 or GPIO 47. A NES or SNES controller can be connected to the UEXT connector: clock on GPIO 5, latch on GPIO 9 and data on GPIO 20.
+- **HW_CONFIG 17**: the Pico Computer 3 has 8 MB of PSRAM on the board. Up to two NES or SNES controllers and a Wii Classic controller connect to its I/O header H4; see [Pico Computer 3](https://github.com/PicoPlus-devel/pico-infonesPlus#pico-computer-3) in the pico-infonesPlus readme.
+- **HW_CONFIG 18**: a PCB for the [Waveshare RP2350-PiZero](https://www.waveshare.com/rp2350-pizero.htm), designed by Liu Szuping ([szuping](https://github.com/szuping)). PSRAM has to be soldered onto the RP2350-PiZero; a board that combines it with a non-Winbond flash chip needs the [flash_config fix](https://github.com/PicoPlus-devel/pico-infonesPlus#psram-with-a-non-winbond-flash-chip) first. During play, some TVs and monitors lose the picture for a few seconds at a time, while others show it without interruption. This is a limitation of the RP2350-PiZero at 384 MHz. See [PCB with Waveshare RP2350-PiZero](https://github.com/PicoPlus-devel/pico-infonesPlus#pcb-with-waveshare-rp2350-pizero) in the pico-infonesPlus readme.
+- **Audio** is sent over HDMI by default, in stereo. Configurations 8, 13, 14, 17 and 18 also have an I2S audio output, selected with *External Audio* in the settings menu; on the Fruit Jam, plugging in headphones selects it automatically. Configuration 2 has HDMI audio only. Configuration 15 plays the sound through HDMI and the board's audio jack at the same time.
+
+For wiring and assembly instructions, see the setup sections of the [pico-infonesPlus README](https://github.com/PicoPlus-devel/pico-infonesPlus#setup). Flashing works the same for every board: hold BOOTSEL while connecting the board over USB, then copy the `.uf2` file onto the USB drive that appears.
+
+***
+
+## Overclocking
+
+All seven configurations run at **384 MHz at 1.35 V**, as pico-salamander and pico-outrun do. The clock is fixed, and the *Overclock* entry of the settings menu is not shown. The main CPU and the drawing run on the first core; the second core feeds the display and runs the sound board in between. When a frame takes longer than the display allows, the next picture is not drawn, so the game and its sound keep their speed.
+
+Use this software at your own risk. I am not responsible in any way for damage to your board and/or connected peripherals caused by using this software or by incorrect wiring or voltages.
+
+***
+
+## SD card setup
+
+The SD card holds the ROM set and the settings, and is required.
+
+1. **The ROM set.** Format the card as FAT32 (recommended) or exFAT and copy the set into `/roms/arcade/CONTRA`; see [Game data](#game-data). The folder is created automatically on first start.
+2. **Settings.** Screen mode, tate mode, audio output and the other options of the settings menu are stored in `/settings_ARC.dat` in the root of the card. The file is shared by all arcade games of this family. The DIP switches are kept in `/SAVES/CONTRA/CONTRA.DIP`.
+
+There are no save files: the game has no save states, and high scores are not written to the card.
+
+***
+
+## USB drive mode
+
+The SD card can be handed to a computer as an ordinary USB mass storage device, so the ROM set can be copied onto it without moving the card to a card reader.
+
+Press **SELECT + START** to open the settings menu, select **USB drive mode**, and connect the board's USB port to a computer. The card is unmounted and appears on the computer as a removable drive. Copy or delete files, then eject the drive on the computer: the card is remounted and the game resumes.
+
+**B** also leaves the screen. If no computer has claimed the drive within twenty seconds, it closes by itself. The entry is also available on the screen that reports missing game data; after leaving the menu from that screen, the board restarts and looks for the set again.
+
+***
+
+## Controllers
+
+| Controller | What works |
+| --- | --- |
+| USB gamepad (XInput, DualShock 4 / DualSense, generic HID, 8BitDo) | Everything. Buttons are read by position; see [In-game controls](#in-game-controls). |
+| USB keyboard | Everything: the arrow keys move, **X** fires, **Z** jumps, **C** or **V** fire as well, **S** is Start and **A** is Coin. In the menus, Enter selects and Esc goes back. |
+| NES or SNES controller on the GPIO port | Everything. |
+| Wii Classic / SNES-Classic-mini pad (I2C port) | Everything, with the same button labels as the SNES controller. Player 1 only. |
+
+Two players play at the same time, each with a controller. The first USB controller or keyboard, the controller on the first GPIO port and the Wii Classic controller are combined into player 1; the second USB controller and the controller on the second GPIO port into player 2.
+
+***
+
+## In-game controls
+
+The game has an eight-way joystick and two buttons for each player: fire and jump. The joystick directions are those of the upright picture, whichever tate mode is chosen.
+
+| Action | SNES / Wii Classic | Xbox pad | PlayStation pad | Keyboard |
+| --- | --- | --- | --- | --- |
+| Move, aim | D-pad | D-pad | D-pad | Arrow keys |
+| Fire | A (right-hand face button), X or Y | B, Y or X | Circle, Triangle or Square | X, C or V |
+| Jump | B (bottom face button) | A | Cross | Z |
+| 1 player start | Start | Menu | Options | S |
+| 2 player start | Start on the second controller | Menu on the second controller | Options on the second controller | - |
+| Insert a coin | Select (on release) | View | Share | A |
+| Frame rate display on/off | Start + A | Menu + B | Options + Circle | S + X |
+| Settings menu | Select + Start | View + Menu | Share + Options | A + S |
+
+A coin is inserted when SELECT is released, and only when no other button was pressed while it was held, so opening the settings menu does not insert a coin. Each controller's SELECT feeds its own coin slot. While START is held, A switches the frame rate display (top left, in the border) on or off. A has a rapid fire setting.
+
+**SELECT + START** opens the settings menu while the game keeps its state. It offers *Tate mode* (see [Display and tate mode](#display-and-tate-mode)), the screen mode (with or without scanlines) and the scanline type, the frame rate display, audio on/off, rapid fire on A, the external audio output on boards that have one, the volume and the NeoPixel VU meter on the Fruit Jam, *Reset Game*, the controller test screen, [USB drive mode](#usb-drive-mode), BOOTSEL mode, the overscan fix for the menus and the [DIP switches](#dip-switches) of the game. When started from pico-bootLoader, it also offers *Return to boot loader*. Changes are only applied when **SAVE** is selected.
+
+### DIP switches
+
+While the game is running, the settings menu also lists its DIP switches. Saving a changed switch restarts the game. **DEFAULT** selects MAME's defaults. The choices are kept per version of the game, in `/SAVES/CONTRA` on the SD card.
+
+| Setting | Choices |
+| --- | --- |
+| Coin A | 4 coins 1 credit to 1 coin 7 credits, Free play |
+| Coin B | 4 coins 1 credit to 1 coin 7 credits, No credits |
+| Lives | 2, 3, 5, 7 |
+| Bonus life | 30k and 70k, 40k and 80k, 40k, 50k |
+| Difficulty | Easy, Normal, Hard, Hardest |
+| Demo sounds | Off, On |
+| Sound | Stereo, Mono |
+| Service mode | Off, On (the board's test mode) |
+
+***
+
+## Building from source
+
+Requirements: the Raspberry Pi Pico SDK (`PICO_SDK_PATH`), Pico-PIO-USB (`PICO_PIO_USB_PATH`) for the configurations that use it, the `arm-none-eabi` toolchain and `picotool`.
+
+```sh
+git clone --recursive https://github.com/PicoPlus-devel/pico-contra.git
+cd pico-contra
+./bld.sh -c 8 -2        # one configuration: HW_CONFIG 8 (Fruit Jam)
+./bld.sh -b -c 8 -2     # the same, built for pico-bootLoader (releases_bl/)
+./buildAll.sh           # every supported configuration (releases/)
+./bld.sh -h             # all options
+```
+
+Every configuration must be built with `-2` (RP2350). `EXTRA_CMAKE_ARGS=-DCT_FRAME_STATS=1` prints over the serial console, every five seconds, the frame rate, the time a frame takes per part (main CPU, sound board, drawing) and the time left before the display needs the next frame.
+
+Generated files are checked in, so the build does not need Python. `contra/cpu/m6809.hxx` and `contra/cpu/hd6309.hxx`, the instruction loops of the 6809 and HD6309 cores, come from MAME's opcode lists in `contra/cpu` through MAME's own generator, `tools/m6809make.py`:
+
+```sh
+python3 tools/m6809make.py contra/cpu/m6809.lst > contra/cpu/m6809.hxx
+python3 tools/m6809make.py contra/cpu/hd6309.lst > contra/cpu/hd6309.hxx
+```
+
+The built-in screensaver image (`DefaultSS444.c`, `DefaultSS555.c`) is made from a frame of the game by `tools/mkdefaultss.py`, the screenshots of this README by `tools/screenshots.sh`, and the menu artwork of pico-bootLoader by `tools/mkartwork.py` from the frames of `tools/capture_footage.sh`; all take the pictures from your own ROM set through the host harness. `tools/mkupdateall.py` writes the set into pico-bootLoader's `updateAll/updateAll.json` from the ROM table, `contra/ct_sets.c`.
+
+### Host test harness
+
+The emulated board in `contra/` has no Pico dependencies, and also builds for Linux. `hosttest/build.sh` builds `hosttest/ct_host`, which runs the game on a PC with AddressSanitizer, writes frames as PPM and the sound as WAV, or plays it live in a window with SDL2 (`--live`). Run it without arguments for its usage; the options are described at the top of `hosttest/ct_host.c`.
+
+```sh
+hosttest/build.sh
+./hosttest/ct_host ~/roms/arcade contra 1200 200 out --wav out/contra.wav
+./hosttest/ct_host ~/roms/arcade contra --live --orient 1
+```
+
+***
+
+## Credits and licence
+
+- pico-contra, and the [pico_shared](https://github.com/PicoPlus-devel/pico_shared) framework it is built on: [Frank Hoedemakers](https://github.com/fhoedemakers), who also maintains the sister projects listed at the top of this README.
+- Contra driver: the MAME project, by Carlos A. Lozano and Phil Stroffolino. 007121 video controller: Fabio Priuli, Acho A. Tang and R. Belmont. 007452 math chip: Sean Gonsalves. 6809 and HD6309 CPU cores: Nathan Woods, with the generator by Olivier Galibert. These parts are under the BSD-3-Clause licence.
+- YM2151 emulation: MAME's `ym2151.cpp` (MAME 0.229), by Jarek Burczynski and Ernesto Corvi, by way of pico-salamander; GPL-2.0-or-later.
+- See [contra/LICENSE](contra/LICENSE) for which file comes from where.
+- The menu, HDMI driver, PSRAM allocator, SD card and controller code in pico_shared are shared with the sister projects. HSTX video driver and I2S audio: [@fliperama86](https://github.com/fliperama86) and [@frenskefrens](https://github.com/fhoedemakers). (S)NES and Wii controller support: [@PaintYourDragon](https://github.com/PaintYourDragon) and [Adafruit](https://www.adafruit.com). Olimex RP2040-PICO-PC support: [DnCraptor](https://github.com/DnCraptor). Pico Computer 3 support: [javavi](https://github.com/javavi).
+- The ROM loader, the sound board a frame behind on the second core and the host harness follow pico-ddragon, pico-salamander, pico-1943 and pico-galagino; the tall canvas of Tate mode off follows pico-1943.
+- miniz (inflate and CRC32): Rich Geldreich and others; see the licence text in [third_party/miniz/miniz.c](third_party/miniz/miniz.c).
+
+### Use of AI
+
+The emulation core (the CPU cores outside MAME's framework, the board's memory map, the video and the sound board), the board glue and the host harness were developed by Frank Hoedemakers with the help of [Anthropic Claude](https://www.anthropic.com/claude) (Opus 5.5).
+
+### Licence
+
+The project is distributed under the GNU General Public License v3.0; see [LICENSE](LICENSE).
+
+Contra and Gryzor are copyright 1987 Konami. This project is not affiliated with its rights holders or with the MAME project.
