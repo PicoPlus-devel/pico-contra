@@ -37,6 +37,8 @@
 
 #include <stdint.h>
 
+#include "flashstore_core.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -242,6 +244,33 @@ typedef enum
  * are all in it. */
 ct_files_t ct_load(ct_set_id_t set, int v, const ct_io_t *io, const char *dir, void *(*alloc)(uint32_t),
                    void (*free_fn)(void *), const uint8_t **parts, uint32_t *part_sizes);
+
+/* --- The flash store (boards without PSRAM; pico_shared's flashstore_core.h)
+ * Finds the files in `want` as ct_probe does and notes in locs where each is,
+ * so that the store can stream them again without a scan of the folders.
+ * Returns the mask of the wanted files found. */
+ct_files_t ct_locate(ct_set_id_t set, ct_files_t want, const ct_io_t *io, const char *dir, fs_locs_t *locs);
+
+/* Each part's size for the variant. */
+void ct_part_sizes(ct_set_id_t set, int v, uint32_t *sizes);
+
+/* A window of a part, ofs..ofs+size-1 (even), built in buf from the files
+ * ct_locate found (rd reads them): the same bytes as ct_load makes. Returns 1
+ * when done. */
+int ct_load_window(ct_set_id_t set, int v, const fs_reader_t *rd, const fs_locs_t *locs, fs_stream_t *st, int part,
+                   uint32_t ofs, uint32_t size, uint8_t *buf);
+
+/* The store's description of a version (ct_flash.c): its parts, and how to
+ * build them, from dir through io. ctx must stay while s is used. */
+typedef struct
+{
+    ct_set_id_t set;
+    int variant;
+    const ct_io_t *io;
+    const char *dir;
+    fs_reader_t rd;
+} ct_flash_ctx_t;
+void ct_flash_set(fs_set_t *s, ct_flash_ctx_t *ctx, ct_set_id_t set, int v, const ct_io_t *io, const char *dir);
 
 /* --- Life cycle ------------------------------------------------------------ */
 
