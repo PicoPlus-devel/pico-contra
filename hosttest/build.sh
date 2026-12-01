@@ -24,7 +24,7 @@ OPT=${OPT:--O1 -g -fsanitize=address -fno-omit-frame-pointer}
 COMMON=(
   $OPT -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare
   -D_DEFAULT_SOURCE ${DEFS:-}
-  -I contra -I contra/cpu -I third_party/miniz
+  -I contra -I contra/cpu -I third_party/miniz -I pico_shared
   -DMINIZ_NO_STDIO -DMINIZ_NO_TIME -DMINIZ_NO_ARCHIVE_APIS -DMINIZ_NO_DEFLATE_APIS
   -DMINIZ_NO_ZLIB_APIS -DMINIZ_NO_ZLIB_COMPATIBLE_NAMES
 )
@@ -38,6 +38,8 @@ C_SRC=(
   contra/ct_input.c
   contra/ym2151.c
   contra/romload.c
+  contra/ct_flash.c
+  pico_shared/flashstore_core.c
   third_party/miniz/miniz.c
 )
 CXX_SRC=(

@@ -1,8 +1,8 @@
 # pico-contra
 
-**pico-contra** is an emulator of the arcade game **Contra** (Konami, 1987), known in Europe as **Gryzor**, for RP2350-based microcontroller boards with PSRAM, with video and audio over HDMI. It emulates the original board: the HD6309 main CPU with its banked program ROM, the two Konami 007121 video controllers with their tile layers and sprites, the 007452 multiplier and divider, and the sound board, a 6809 with a Yamaha YM2151 in stereo. The emulation is based on the contra driver of [MAME](https://www.mamedev.org/), MAME's 007121 and 007452 devices, MAME's 6809 and HD6309 CPU cores, and MAME's YM2151 emulation.
+**pico-contra** is an emulator of the arcade game **Contra** (Konami, 1987), known in Europe as **Gryzor**, for RP2350-based microcontroller boards, with video and audio over HDMI. It emulates the original board: the HD6309 main CPU with its banked program ROM, the two Konami 007121 video controllers with their tile layers and sprites, the 007452 multiplier and divider, and the sound board, a 6809 with a Yamaha YM2151 in stereo. The emulation is based on the contra driver of [MAME](https://www.mamedev.org/), MAME's 007121 and 007452 devices, MAME's 6809 and HD6309 CPU cores, and MAME's YM2151 emulation.
 
-It runs on the [Adafruit Fruit Jam](https://www.adafruit.com/product/6200), the [Pimoroni Pico Plus 2](https://shop.pimoroni.com/products/pimoroni-pico-plus-2?variant=42092668289107) with the Adafruit DVI breakout, the [Murmulator M2](https://murmulator.ru), the [Adafruit Feather RP2350 with HSTX Port](https://www.adafruit.com/product/6130) with PSRAM, the [Olimex RP2040-PICO-PC](https://www.olimex.com/Products/MicroPython/PICO/RP2040-PICO-PC/) with a Pimoroni Pico Plus 2, the [Pico Computer 3](https://github.com/UKTailwind/Pico-Computer-3), and the [PCB for the Waveshare RP2350-PiZero](https://github.com/PicoPlus-devel/pico-infonesPlus#pcb-with-waveshare-rp2350-pizero) with PSRAM; see [Supported hardware](#supported-hardware).
+It runs on the [Adafruit Fruit Jam](https://www.adafruit.com/product/6200), the [Pimoroni Pico Plus 2](https://shop.pimoroni.com/products/pimoroni-pico-plus-2?variant=42092668289107) or a Raspberry Pi Pico 2 with the Adafruit DVI breakout, the [Murmulator M2](https://murmulator.ru), the [Adafruit Feather RP2350 with HSTX Port](https://www.adafruit.com/product/6130), the [Olimex RP2040-PICO-PC](https://www.olimex.com/Products/MicroPython/PICO/RP2040-PICO-PC/) with a Pimoroni Pico Plus 2 or a Raspberry Pi Pico 2, the [Pico Computer 3](https://github.com/UKTailwind/Pico-Computer-3), and the [PCB for the Waveshare RP2350-PiZero](https://github.com/PicoPlus-devel/pico-infonesPlus#pcb-with-waveshare-rp2350-pizero); see [Supported hardware](#supported-hardware). PSRAM is optional: on a board without it, the game runs from the board's flash memory; see [Boards without PSRAM](#boards-without-psram).
 
 It uses the same menu, display, audio and controller framework as this family of emulators:
 
@@ -68,11 +68,11 @@ The game as the emulator draws it, with *Tate mode* off. For the two tate orient
 
 Worth knowing before you start:
 
-- **PSRAM is required.** The game's data (2.2 MB) is built in PSRAM each time the game starts. A board without PSRAM shows a screen that says so.
+- **PSRAM is optional.** On a board with PSRAM, the game's data (2.2 MB) is built there each time the game starts. On a board without PSRAM, it is copied into the board's flash the first time the game starts. See [Boards without PSRAM](#boards-without-psram).
 - **The game runs at 60 Hz**, the refresh rate of the HDMI output, one frame of the arcade board per frame of the display. The arcade board runs at 59.2 Hz, so the game runs about 1.4% faster than in the arcade. The music keeps its pitch and tempo: the sound chip is rendered in real time.
 - **No save states, and high scores are not kept.** A high score survives until the board is reset or powered off.
 - **The DIP switches start at MAME's defaults.** They can be changed in the settings menu; see [DIP switches](#dip-switches). The flip screen, cabinet and control panel switches are not offered, because the flipped picture of a cocktail cabinet is not emulated.
-- Development and testing take place on the host test harness and on the Adafruit Fruit Jam. The other supported boards are built by the release workflow but need more testing.
+- Development and testing take place on the host test harness and on the Adafruit Fruit Jam. The other supported boards are built by the release workflow but need more testing. Running without PSRAM has been tested on the Fruit Jam with the *Disable PSRAM* setting.
 
 ***
 
@@ -91,7 +91,7 @@ Copy the set to its folder in either form:
 - **The zip as it is**: `contra.zip`. Merged, split and non-merged sets all work. In MAME's merged zip the clones are in subfolders of the archive; they are found there.
 - **The files, unzipped.** Subfolders named after the set or its clones (`contra`, `contraj`, ...), which unzipping commonly produces, are searched as well.
 
-Files are recognised by their size and CRC32, so their names do not matter, and a corrupt or different file is never loaded. The board creates the folder on first start.
+Files are recognised by their size and CRC32, so a corrupt or different file is never loaded, and their names do not matter. Unzipped files under their MAME names, as updateAll installs them, are found faster: their CRC32 is checked when the game is started rather than when the board starts. The board creates the folder on first start.
 
 **updateAll installs the set.** `updateAll.exe`, a program for Windows 10 and 11, is included in every release of pico-contra, among the files at the end of the release page. It runs on a computer with the SD card inserted: it takes `contra.zip` from a folder of your choice, or downloads it when it is not there, and writes the set, unzipped, into `/roms/arcade/CONTRA`. It installs the US / Asia version, set 1, `contra`. It is a single file and needs no installation. The program is not signed, so Windows may show "Windows protected your PC" the first time it is started; select **More info**, then **Run anyway**.
 
@@ -135,26 +135,34 @@ The setting takes effect immediately and is saved with the other settings. The s
 
 ## Supported hardware
 
-An RP2350 board with PSRAM is required, and video must run over HSTX. Only the seven hardware configurations below are built; the build stops with an error for RP2040 boards and for the configurations that use the bit-banged PicoDVI driver.
+An RP2350 board is required, and video must run over HSTX. PSRAM is optional; see [Boards without PSRAM](#boards-without-psram). Only the seven hardware configurations below are built; the build stops with an error for RP2040 boards and for the configurations that use the bit-banged PicoDVI driver.
 
 | HW_CONFIG | Hardware | Binary |
 | --- | --- | --- |
-| 2 | [Pimoroni Pico Plus 2](https://shop.pimoroni.com/products/pimoroni-pico-plus-2?variant=42092668289107) with the [Adafruit DVI Breakout](https://www.adafruit.com/product/4984) and a microSD breakout, on a breadboard or on the [PicoNES PCB](https://github.com/PicoPlus-devel/pico_shared/blob/main/PCB/README.md). A Raspberry Pi Pico 2 has no PSRAM and cannot run the game. | `picoContra_AdafruitDVISD_pico2_arm.uf2` |
+| 2 | [Pimoroni Pico Plus 2](https://shop.pimoroni.com/products/pimoroni-pico-plus-2?variant=42092668289107) with the [Adafruit DVI Breakout](https://www.adafruit.com/product/4984) and a microSD breakout, on a breadboard or on the [PicoNES PCB](https://github.com/PicoPlus-devel/pico_shared/blob/main/PCB/README.md). A Raspberry Pi Pico 2, which has no PSRAM, runs the game from flash. | `picoContra_AdafruitDVISD_pico2_arm.uf2` |
 | 8 | [Adafruit Fruit Jam](https://www.adafruit.com/product/6200) | `picoContra_AdafruitFruitJam_arm_piousb.uf2` |
 | 13 | [Murmulator M2](https://murmulator.ru) | `picoContra_MurmulatorM2_arm.uf2` |
-| 14 | [Adafruit Feather RP2350 with HSTX Port](https://www.adafruit.com/product/6130) with 8 MB PSRAM, TLV320DAC3100 I2S DAC and microSD breakout | `picoContra_AdafruitFeatherRP2350_TLV320DAC3100_arm_piousb.uf2` |
-| 15 | [Olimex RP2040-PICO-PC](https://www.olimex.com/Products/MicroPython/PICO/RP2040-PICO-PC/) with a Pimoroni Pico Plus 2 | `picoContra_OlimexPicoPC_arm.uf2` |
+| 14 | [Adafruit Feather RP2350 with HSTX Port](https://www.adafruit.com/product/6130), with or without PSRAM, TLV320DAC3100 I2S DAC and microSD breakout | `picoContra_AdafruitFeatherRP2350_TLV320DAC3100_arm_piousb.uf2` |
+| 15 | [Olimex RP2040-PICO-PC](https://www.olimex.com/Products/MicroPython/PICO/RP2040-PICO-PC/) with a Pimoroni Pico Plus 2 or a Raspberry Pi Pico 2 | `picoContra_OlimexPicoPC_arm.uf2` |
 | 17 | [Pico Computer 3](https://github.com/UKTailwind/Pico-Computer-3) | `picoContra_PicoComputer3_arm.uf2` |
-| 18 | [PCB for the Waveshare RP2350-PiZero](https://github.com/PicoPlus-devel/pico-infonesPlus#pcb-with-waveshare-rp2350-pizero), with PSRAM fitted | `picoContra_WaveShareRP2350PiZeroLiuPCB_arm_piousb.uf2` |
+| 18 | [PCB for the Waveshare RP2350-PiZero](https://github.com/PicoPlus-devel/pico-infonesPlus#pcb-with-waveshare-rp2350-pizero) | `picoContra_WaveShareRP2350PiZeroLiuPCB_arm_piousb.uf2` |
 
 Notes per configuration:
 
 - **HW_CONFIG 8**: no additional hardware is required apart from one or two USB game controllers. Button 2 switches the NeoPixel VU meter on and off.
-- **HW_CONFIG 14**: the Feather RP2350 is sold [with 8 MB PSRAM onboard](https://www.adafruit.com/product/6130) and [without PSRAM](https://www.adafruit.com/product/6000); only the variant with PSRAM, or one with a PSRAM chip soldered on, runs the game.
-- **HW_CONFIG 15**: a board with 8 MB of PSRAM is required, with its chip select on GPIO 8 or GPIO 47. A NES or SNES controller can be connected to the UEXT connector: clock on GPIO 5, latch on GPIO 9 and data on GPIO 20.
+- **HW_CONFIG 14**: the Feather RP2350 is sold [with 8 MB PSRAM onboard](https://www.adafruit.com/product/6130) and [without PSRAM](https://www.adafruit.com/product/6000). The variant without PSRAM runs the game from its 8 MB of flash, which has room for it, or uses a PSRAM chip when one is soldered onto the board.
+- **HW_CONFIG 15**: a standard Raspberry Pi Pico 2 runs the game from flash; its 4 MB, less the 260 KB that pico-launcher keeps at the end, have room for the game. A board with 8 MB of PSRAM uses it, with its chip select on GPIO 8 or GPIO 47. A NES or SNES controller can be connected to the UEXT connector: clock on GPIO 5, latch on GPIO 9 and data on GPIO 20.
 - **HW_CONFIG 17**: the Pico Computer 3 has 8 MB of PSRAM on the board. Up to two NES or SNES controllers and a Wii Classic controller connect to its I/O header H4; see [Pico Computer 3](https://github.com/PicoPlus-devel/pico-infonesPlus#pico-computer-3) in the pico-infonesPlus readme.
-- **HW_CONFIG 18**: a PCB for the [Waveshare RP2350-PiZero](https://www.waveshare.com/rp2350-pizero.htm), designed by Liu Szuping ([szuping](https://github.com/szuping)). PSRAM has to be soldered onto the RP2350-PiZero; a board that combines it with a non-Winbond flash chip needs the [flash_config fix](https://github.com/PicoPlus-devel/pico-infonesPlus#psram-with-a-non-winbond-flash-chip) first. During play, some TVs and monitors lose the picture for a few seconds at a time, while others show it without interruption. This is a limitation of the RP2350-PiZero at 384 MHz. See [PCB with Waveshare RP2350-PiZero](https://github.com/PicoPlus-devel/pico-infonesPlus#pcb-with-waveshare-rp2350-pizero) in the pico-infonesPlus readme.
+- **HW_CONFIG 18**: a PCB for the [Waveshare RP2350-PiZero](https://www.waveshare.com/rp2350-pizero.htm), designed by Liu Szuping ([szuping](https://github.com/szuping)). Without PSRAM the game runs from flash. PSRAM is optional and has to be soldered onto the RP2350-PiZero; a board that combines it with a non-Winbond flash chip needs the [flash_config fix](https://github.com/PicoPlus-devel/pico-infonesPlus#psram-with-a-non-winbond-flash-chip) first. During play, some TVs and monitors lose the picture for a few seconds at a time, while others show it without interruption. This is a limitation of the RP2350-PiZero at 384 MHz. See [PCB with Waveshare RP2350-PiZero](https://github.com/PicoPlus-devel/pico-infonesPlus#pcb-with-waveshare-rp2350-pizero) in the pico-infonesPlus readme.
 - **Audio** is sent over HDMI by default, in stereo. Configurations 8, 13, 14, 17 and 18 also have an I2S audio output, selected with *External Audio* in the settings menu; on the Fruit Jam, plugging in headphones selects it automatically. Configuration 2 has HDMI audio only. Configuration 15 plays the sound through HDMI and the board's audio jack at the same time.
+
+### Boards without PSRAM
+
+The game's data does not fit in the internal SRAM of the RP2350. On a board with PSRAM it is built there each time the game starts. On a board without PSRAM, such as a Raspberry Pi Pico 2, it is copied into the board's flash memory, after the program, the first time the game is started: a screen shows the progress of the copy, the board restarts, and the game starts. Later starts use the copy and take a fraction of a second. On the Adafruit Fruit Jam, with its PSRAM switched off by the *Disable PSRAM* setting, the copy took 8 seconds, and the game ran at full speed from flash.
+
+The game needs 1216 KB of flash. A board with 4 MB of flash, such as the Raspberry Pi Pico 2, has room for about 3 MB after the program, enough for the game.
+
+Started from pico-bootLoader, the program sits 512 KB further into flash, so the room is 512 KB less, and the game still fits. Another application that the loader writes into flash can overwrite the copy, which is then made again the next time the game starts. The loader's attract mode starts the emulator on boards without PSRAM as well, and copies the game first when it is not in flash.
 
 For wiring and assembly instructions, see the setup sections of the [pico-infonesPlus README](https://github.com/PicoPlus-devel/pico-infonesPlus#setup). Flashing works the same for every board: hold BOOTSEL while connecting the board over USB, then copy the `.uf2` file onto the USB drive that appears.
 
@@ -253,6 +261,8 @@ cd pico-contra
 
 Every configuration must be built with `-2` (RP2350). `EXTRA_CMAKE_ARGS=-DCT_FRAME_STATS=1` prints over the serial console, every five seconds, the frame rate, the time a frame takes per part (main CPU, sound board, drawing) and the time left before the display needs the next frame.
 
+Three more options are for testing the flash copy of [Boards without PSRAM](#boards-without-psram). `-DFLASH_STORE_TEST=1` runs the game from the flash copy on a board with PSRAM as well. `-DFLASH_STORE_LIMIT_KB=3072` gives the copy no more flash than a Raspberry Pi Pico 2 has. In a build for pico-bootLoader (`-b`), `-DFLASH_STORE_ATTRACT_TEST=1` makes every start from the loader's menu behave as a start by its attract mode.
+
 Generated files are checked in, so the build does not need Python. `contra/cpu/m6809.hxx` and `contra/cpu/hd6309.hxx`, the instruction loops of the 6809 and HD6309 cores, come from MAME's opcode lists in `contra/cpu` through MAME's own generator, `tools/m6809make.py`:
 
 ```sh
@@ -264,7 +274,7 @@ The built-in screensaver image (`DefaultSS444.c`, `DefaultSS555.c`) is made from
 
 ### Host test harness
 
-The emulated board in `contra/` has no Pico dependencies, and also builds for Linux. `hosttest/build.sh` builds `hosttest/ct_host`, which runs the game on a PC with AddressSanitizer, writes frames as PPM and the sound as WAV, or plays it live in a window with SDL2 (`--live`). Run it without arguments for its usage; the options are described at the top of `hosttest/ct_host.c`.
+The emulated board in `contra/` has no Pico dependencies, and also builds for Linux. `hosttest/build.sh` builds `hosttest/ct_host`, which runs the game on a PC with AddressSanitizer, writes frames as PPM and the sound as WAV, or plays it live in a window with SDL2 (`--live`). Run it without arguments for its usage; the options are described at the top of `hosttest/ct_host.c`. With `--store`, `ct_host` copies the game into a simulated flash, as a board without PSRAM does, checks the copy against the data built for PSRAM, and runs the game from it.
 
 ```sh
 hosttest/build.sh

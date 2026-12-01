@@ -11,6 +11,7 @@
 #include "ct_internal.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 typedef struct
 {
@@ -121,4 +122,97 @@ fail:
         part_sizes[p] = 0;
     }
     return 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * A window of a part at a time (the flash store, pico_shared's
+ * flashstore_core.h), the same bytes as ct_load's: the regions are 0xff where
+ * no file is; a graphics part's byte 2i is the even lane's byte i, 2i+1 the
+ * odd lane's, each with its nibbles swapped (interleave).
+ * ------------------------------------------------------------------------ */
+void ct_part_sizes(ct_set_id_t set, int v, uint32_t *sizes)
+{
+    (void)v;
+    const ct_set_info_t *s = &ct_sets[set];
+    for (int p = 0; p < CT_P_COUNT; p++)
+        sizes[p] = 0;
+    sizes[CT_P_MAIN] = s->region_size[CT_R_MAIN];
+    sizes[CT_P_SOUND] = s->region_size[CT_R_SOUND];
+    sizes[CT_P_GFX1] = 2 * s->region_size[CT_R_GFX1_EVEN];
+    sizes[CT_P_GFX2] = 2 * s->region_size[CT_R_GFX2_EVEN];
+    sizes[CT_P_PROMS] = 0x400;
+}
+
+typedef struct
+{
+    const ct_set_info_t *s;
+    ct_files_t want;
+} files_ctx_t;
+
+/* file i: its region (the key), in one run from its offset */
+static int file_runs(void *ctx, int i, uint32_t *size, uint32_t *crc, fs_run_t *runs)
+{
+    const files_ctx_t *c = (const files_ctx_t *)ctx;
+    if (!(c->want >> i & 1))
+        return 0;
+    const ct_romfile_t *f = &c->s->files[i];
+    *size = f->size;
+    *crc = f->crc;
+    runs[0] = (fs_run_t){f->region, 0, f->size, f->offset};
+    return 1;
+}
+
+int ct_load_window(ct_set_id_t set, int v, const fs_reader_t *rd, const fs_locs_t *locs, fs_stream_t *st, int part,
+                   uint32_t ofs, uint32_t size, uint8_t *buf)
+{
+    uint32_t sizes[CT_P_COUNT];
+    ct_part_sizes(set, v, sizes);
+    if (part < 0 || part >= CT_P_COUNT || !size || ofs + size > sizes[part] || (ofs | size) & 1)
+        return 0;
+    fs_window_t w;
+    memset(&w, 0, sizeof(w));
+    memset(buf, 0xff, size); /* MAME's ROMREGION_ERASEFF */
+    int gfx = 0;
+    switch (part)
+    {
+    case CT_P_MAIN:
+        w.want[0] = (fs_want_t){CT_R_MAIN, ofs, ofs + size, buf, 1, 0};
+        break;
+    case CT_P_SOUND:
+        w.want[0] = (fs_want_t){CT_R_SOUND, ofs, ofs + size, buf, 1, 0};
+        break;
+    case CT_P_PROMS:
+        if (ofs != 0 || size != 0x400)
+            return 0; /* the second tile lookup is a copy of the first: whole */
+        w.want[0] = (fs_want_t){CT_R_PROMS, 0, 0x400, buf, 1, 0};
+        break;
+    case CT_P_GFX1:
+    case CT_P_GFX2:
+    {
+        const int even = part == CT_P_GFX1 ? CT_R_GFX1_EVEN : CT_R_GFX2_EVEN;
+        const int odd = part == CT_P_GFX1 ? CT_R_GFX1_ODD : CT_R_GFX2_ODD;
+        w.want[0] = (fs_want_t){even, ofs / 2, (ofs + size) / 2, buf, 2, 0};
+        w.want[1] = (fs_want_t){odd, ofs / 2, (ofs + size) / 2, buf + 1, 2, 0};
+        w.nwant = 2;
+        gfx = 1;
+        break;
+    }
+    default:
+        return 0;
+    }
+    if (!w.nwant)
+        w.nwant = 1;
+    files_ctx_t c = {&ct_sets[set], ct_variant_files(set, v)};
+    w.file = file_runs;
+    w.ctx = &c;
+    w.nfiles = ct_sets[set].nfiles;
+    if (!fs_window_fill(&w, rd, locs, st))
+        return 0;
+    if (gfx)
+        for (uint32_t i = 0; i < size; i++)
+            buf[i] = (uint8_t)((buf[i] << 4) | (buf[i] >> 4));
+    if (part == CT_P_PROMS)
+        for (int i = 0; i < 0x100; i++)
+            buf[0x300 + i] = buf[0x100 + i];
+    return 1;
 }
