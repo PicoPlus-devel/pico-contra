@@ -163,7 +163,7 @@ int8_t g_settings_visibility_ct[MOPT_COUNT] = {
     [MOPT_FONT_COLOR] = 0,
     [MOPT_FONT_BACK_COLOR] = 0,
     [MOPT_FRUITJAM_VUMETER] = ENABLE_VU_METER,
-    [MOPT_FRUITJAM_VOLUME_CONTROL] = (HW_CONFIG == 8),
+    [MOPT_FRUITJAM_VOLUME_CONTROL] = (HW_CONFIG == 8 || HW_CONFIG == 19),
     [MOPT_DMG_PALETTE] = 0,            /* Game Boy */
     [MOPT_BORDER_MODE] = 0,            /* Game Boy */
     [MOPT_RAPID_FIRE_ON_A] = 1,        /* A: button 1 */
@@ -1344,9 +1344,11 @@ static void __noinline __not_in_flash_func(presentFrame)()
         // Below it, "R" and the HSTX auto-resyncs since boot, so a display
         // glitch shows, as in the other emulators; "R+" from 10 on, for want
         // of room. The serial log gives the exact total with each resync.
+#if FRENS_HDMI // the LCD (FRENS_LCD) has no resyncs
         const int n = get_video_output_resync_count();
         char r[3] = {'R', (char)(n < 10 ? '0' + n : '+'), 0};
         screenText(0, 2, r, rgb(255, 255, 255), rgb(0, 0, 0));
+#endif
     }
     lastDrawUs = (uint32_t)(Frens::time_us() - t0);
 }

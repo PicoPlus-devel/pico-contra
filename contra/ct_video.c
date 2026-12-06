@@ -467,6 +467,45 @@ static void CT_HOT(render_rect)(const view_t *v, int xa, int xb, int ya, int yb)
 #define TATE_X0 ((CT_CANVAS_W - CT_RW) / 2) /* 20 */
 #define TATE_Y0 ((CT_CANVAS_H - CT_RH) / 2) /* 8 */
 
+/* A strip of 8 raster rows or columns: 8 rows of the canvas, r0.., columns
+ * c0..c0+n-1, drawn through view v of the canvas fb. Straight into the canvas,
+ * except on an SPI LCD (FRENS_LCD): that reads the canvas at any moment, a
+ * column at a time, where HDMI reads a row just after it has been drawn, and a
+ * strip drawn layer by layer would show half drawn there (little blocks
+ * without the layers in front). There it is drawn here, with the canvas's
+ * stride, and copied into the canvas in whole rows. */
+#if FRENS_LCD
+#define STRIP_ROWS 8
+static uint16_t __attribute__((aligned(4))) strip[STRIP_ROWS * CT_CANVAS_W];
+#endif
+
+static void CT_HOT(render_strip)(const view_t *v, uint16_t *fb, int stride, int r0, int c0, int n, int xa, int xb,
+                                 int ya, int yb)
+{
+#if FRENS_LCD
+    if (stride <= CT_CANVAS_W)
+    {
+        /* the same view, shifted up by r0 canvas rows into the strip */
+        const view_t s = {strip + (v->base - (fb + r0 * stride)), v->xs, v->ys};
+        render_rect(&s, xa, xb, ya, yb);
+        for (int r = 0; r < STRIP_ROWS; r++)
+        {
+            const uint16_t *src = strip + r * stride + c0;
+            uint16_t *dst = fb + (r0 + r) * stride + c0;
+            for (int i = 0; i < n; i++)
+                dst[i] = src[i];
+        }
+        return;
+    }
+#endif
+    (void)fb;
+    (void)stride;
+    (void)r0;
+    (void)c0;
+    (void)n;
+    render_rect(v, xa, xb, ya, yb);
+}
+
 void CT_HOT(ct_render)(ct_orient_t orient, uint16_t *fb, int stride, void (*after_first)(void))
 {
     if (m.set < 0)
@@ -481,7 +520,7 @@ void CT_HOT(ct_render)(ct_orient_t orient, uint16_t *fb, int stride, void (*afte
         const view_t v = {fb + TATE_Y0 * stride + TATE_X0, 1, stride};
         for (int y = 0; y < CT_RH; y += 8)
         {
-            render_rect(&v, 0, CT_RW, y, y + 8);
+            render_strip(&v, fb, stride, TATE_Y0 + y, TATE_X0, CT_RW, 0, CT_RW, y, y + 8);
             if (y == 0 && after_first)
                 after_first();
         }
@@ -491,7 +530,7 @@ void CT_HOT(ct_render)(ct_orient_t orient, uint16_t *fb, int stride, void (*afte
         const view_t v = {fb + (TATE_Y0 + CT_RH - 1) * stride + TATE_X0 + CT_RW - 1, -1, -stride};
         for (int y = CT_RH - 8; y >= 0; y -= 8)
         {
-            render_rect(&v, 0, CT_RW, y, y + 8);
+            render_strip(&v, fb, stride, TATE_Y0 + CT_RH - 8 - y, TATE_X0, CT_RW, 0, CT_RW, y, y + 8);
             if (y == CT_RH - 8 && after_first)
                 after_first();
         }
@@ -501,7 +540,7 @@ void CT_HOT(ct_render)(ct_orient_t orient, uint16_t *fb, int stride, void (*afte
         const view_t v = {fb + (stride - CT_W) / 2 + CT_RH - 1, stride, -1};
         for (int rx = 0; rx < CT_RW; rx += 8)
         {
-            render_rect(&v, rx, rx + 8, 0, CT_RH);
+            render_strip(&v, fb, stride, rx, (stride - CT_W) / 2, CT_W, rx, rx + 8, 0, CT_RH);
             if (rx == 0 && after_first)
                 after_first();
         }
