@@ -32,6 +32,7 @@ An emulator of the arcade game Contra (Konami, 1987), known in Europe as Gryzor,
 - The game also runs from [pico-bootLoader](https://github.com/PicoPlus-devel/pico-bootLoader), including its attract mode.
 - The game runs at the 60 Hz of the display, about 1.4% faster than the arcade's 59.2 Hz. The music keeps its pitch and tempo.
 
+<a name="downloads___"></a>
 ## Downloads by configuration
 
 The ROM set installer for Windows: [updateAll.exe](https://github.com/PicoPlus-devel/pico-contra/releases/latest/download/updateAll.exe)
