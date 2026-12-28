@@ -18,6 +18,7 @@ void splashPage(MenuGfx::Splash &page)
         {nullptr, "@adafruit"},
     };
     page.picture = &splashPicture;
+    page.clip = &splashPictureClip;
     page.title = "Pico-Contra";
     page.subtitle = "Contra arcade emulator";
     page.credits = credits;
