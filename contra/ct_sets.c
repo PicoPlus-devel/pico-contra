@@ -74,7 +74,7 @@ static const ct_romfile_t files_contra[] = {
     {"633g2.18a", 0x92ca77bd, 0x10000, CT_R_MAIN, 1, 0x10000, V6},
 }; /* 37 files */
 
-#define DIP_HELP(text) text ". Saving restarts game"
+#define DIP_HELP(text) text ". Restarts the game"
 #define DIP(label, text, port, mask, names, values) {label, DIP_HELP(text), port, mask, N(values), names, values}
 
 /* KONAMI_COINAGE_LOC: the same choices for both slots, in the four bits of
